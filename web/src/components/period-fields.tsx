@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { period } from '../lib/format';
 import { readRules } from '../lib/vault';
-import { Note } from './ui';
+import { Note } from './kit';
 
 const DAY = 86400;
 const MAX = 3650 * DAY; // MAX_PERIOD in the contract
@@ -33,7 +33,7 @@ function Field({ label, seconds, onChange }: { label: string; seconds: number; o
   };
   return (
     <fieldset>
-      <legend className="mb-2 text-dim uppercase">{label}</legend>
+      <legend className="mb-2 text-sm text-muted-foreground">{label}</legend>
       <div className="flex gap-2">
         <input aria-label={`${label}: number`} inputMode="numeric" value={text} onChange={(e) => update(e.target.value, unit)} />
         <select aria-label={`${label}: unit`} value={unit} onChange={(e) => update(text, +e.target.value)}>

@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { X } from 'lucide-react';
 import { isAddress, zeroAddress, type Address, type Hex } from 'viem';
 import { encrypt, type Wallet } from '../lib/chain';
 import { HEIR_SLOTS, LASTPING } from '../lib/config';
 import { letterBytes, MAX_LETTER, sealLetter } from '../lib/letter';
-import { Button, Note } from './ui';
+import { Button, Note } from './kit';
 
 export type Will = { heirs: { address: string; share: string }[]; letter: string };
 export const EMPTY_WILL: Will = { heirs: [{ address: '', share: '100' }], letter: '' };
@@ -49,25 +50,25 @@ export function WillFields({ will, onChange }: { will: Will; onChange: (w: Will)
   return (
     <div className="space-y-6">
       <fieldset className="space-y-2">
-        <legend className="mb-2 text-dim uppercase">Heirs ({will.heirs.length} of {HEIR_SLOTS})</legend>
+        <legend className="mb-2 text-sm text-muted-foreground">Heirs ({will.heirs.length} of {HEIR_SLOTS})</legend>
         {will.heirs.map((h, i) => (
           <div key={i} className="flex items-center gap-2">
-            <input aria-label={`Heir ${i + 1} wallet address`} placeholder="0x wallet address" spellCheck={false} autoComplete="off" value={h.address} onChange={(e) => set(i, { address: e.target.value })} />
+            <input aria-label={`Heir ${i + 1} wallet address`} placeholder="0x wallet address" className="font-mono" spellCheck={false} autoComplete="off" value={h.address} onChange={(e) => set(i, { address: e.target.value })} />
             <input aria-label={`Heir ${i + 1} share in percent`} inputMode="numeric" className="!w-16 shrink-0 text-right" value={h.share} onChange={(e) => set(i, { share: e.target.value })} />
             <span>%</span>
-            <Button type="button" aria-label={`Remove heir ${i + 1}`} disabled={will.heirs.length === 1} onClick={() => onChange({ ...will, heirs: will.heirs.filter((_, j) => j !== i) })}>x</Button>
+            <Button type="button" aria-label={`Remove heir ${i + 1}`} disabled={will.heirs.length === 1} onClick={() => onChange({ ...will, heirs: will.heirs.filter((_, j) => j !== i) })}><X aria-hidden className="size-4" /></Button>
           </div>
         ))}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button type="button" disabled={will.heirs.length === HEIR_SLOTS} onClick={() => onChange({ ...will, heirs: [...will.heirs, { address: '', share: String(Math.max(0, 100 - total)) }] })}>+ Add heir</Button>
-          <span className={total === 100 ? 'text-gold' : 'text-dim'}><span aria-hidden>[{'#'.repeat(filled)}{'.'.repeat(20 - filled)}] </span>{total}%</span>
+          <Button type="button" disabled={will.heirs.length === HEIR_SLOTS} onClick={() => onChange({ ...will, heirs: [...will.heirs, { address: '', share: String(Math.max(0, 100 - total)) }] })}>Add heir</Button>
+          <span className={`font-mono text-sm ${total === 100 ? 'text-gold' : 'text-muted-foreground'}`}><span aria-hidden>{'█'.repeat(filled)}<span className="text-[#333]">{'░'.repeat(20 - filled)}</span> </span>{total}%</span>
         </div>
       </fieldset>
       <Note>If an heir never claims, their share goes to the first person on this list who did. Put the one you trust most first.</Note>
       <label className="block">
-        <span className="mb-2 block text-dim uppercase">Last words (optional)</span>
+        <span className="mb-2 block text-sm text-muted-foreground">Last words (optional)</span>
         <textarea rows={5} placeholder="Only your heirs will ever read this." value={will.letter} onChange={(e) => onChange({ ...will, letter: e.target.value })} />
-        <span className="text-dim">{letterBytes(will.letter)} / {MAX_LETTER}</span>
+        <span className="text-sm text-muted-foreground">{letterBytes(will.letter)} / {MAX_LETTER}</span>
       </label>
       {touched && issue && <Note bad>{issue}</Note>}
     </div>

@@ -57,11 +57,11 @@ export function status(v: VaultInfo & Rules, now: number): Status {
   // Only the owner can open claims before the flatline, so they are alive and chose to disperse.
   const early = v.claimsOpenAt > 0 && v.claimsOpenAt < flatline;
   const pulse = early ? 'alive' : 'dead';
-  if (v.releasedAt) return { phase: 'released', pulse, label: 'RELEASED', clock: 'Claims are open' };
+  if (v.releasedAt) return { phase: 'released', pulse, label: 'Released', clock: 'Claims are open' };
   // The local clock may run a little behind the chain's, so an early release counts as open at once.
-  if (early || (v.claimsOpenAt && now >= v.claimsOpenAt)) return { phase: 'open', pulse, label: early ? 'DISPERSING' : 'FLATLINE', clock: 'Claims are open' };
-  if (v.claimsOpenAt) return { phase: 'contest', pulse: 'weak', label: 'RELEASE STARTED', clock: 'Claims open in', until: v.claimsOpenAt };
-  if (now >= flatline) return { phase: 'silent', pulse: 'dead', label: 'FLATLINE', clock: 'Release can be started' };
-  if (now >= due) return { phase: 'late', pulse: 'weak', label: 'MISSED PING', clock: 'Flatline in', until: flatline };
-  return { phase: 'alive', pulse: 'alive', label: 'ALIVE', clock: 'Next ping due in', until: due };
+  if (early || (v.claimsOpenAt && now >= v.claimsOpenAt)) return { phase: 'open', pulse, label: early ? 'Dispersing' : 'Flatline', clock: 'Claims are open' };
+  if (v.claimsOpenAt) return { phase: 'contest', pulse: 'weak', label: 'Release started', clock: 'Claims open in', until: v.claimsOpenAt };
+  if (now >= flatline) return { phase: 'silent', pulse: 'dead', label: 'Flatline', clock: 'Release can be started' };
+  if (now >= due) return { phase: 'late', pulse: 'weak', label: 'Missed ping', clock: 'Flatline in', until: flatline };
+  return { phase: 'alive', pulse: 'alive', label: 'Alive', clock: 'Next ping due in', until: due };
 }

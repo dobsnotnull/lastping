@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { parseEventLogs, type Hex } from 'viem';
 import { Heartbeat } from '../components/heartbeat';
 import { Gate } from '../components/layout';
-import { Button, Cipher, Note, Panel, Row } from '../components/ui';
+import { Button, Cipher, Note, Panel, Row } from '../components/kit';
 import { Remainder } from '../components/remainder';
 import { DEFAULT_PERIODS, PeriodFields, periodProblem, useMinPeriod, type Periods } from '../components/period-fields';
 import { EMPTY_WILL, problem, sealWill, WillFields, type Will } from '../components/will-form';
@@ -39,13 +39,13 @@ function Vaults() {
   useEffect(() => void load(), [load]);
 
   if (failed) return <div className="mt-16"><Note bad>Could not reach BNB testnet. Reload to try again.</Note></div>;
-  if (!ids || !selected) return <p className="mt-16 text-dim">Reading the chain...</p>;
+  if (!ids || !selected) return <p className="mt-16 text-muted-foreground">Reading the chain...</p>;
   return (
     <div className="mt-8 space-y-8">
       {ids.length > 0 && (
-        <nav aria-label="Your vaults" className="flex flex-wrap gap-2">
-          {ids.map((id) => <Button key={String(id)} aria-pressed={selected === id} className={selected === id ? 'underline' : ''} onClick={() => select(id)}>Vault #{String(id).padStart(4, '0')}</Button>)}
-          <Button aria-pressed={selected === 'new'} onClick={() => select('new')}>+ New</Button>
+        <nav aria-label="Your vaults" className="flex flex-wrap items-center gap-2">
+          {ids.map((id) => <Button key={String(id)} aria-pressed={selected === id} className={selected === id ? 'border-gold text-gold' : ''} onClick={() => select(id)}>Vault #{String(id).padStart(4, '0')}</Button>)}
+          <Button aria-pressed={selected === 'new'} className={selected === 'new' ? 'border-gold text-gold' : ''} onClick={() => select('new')}>New vault</Button>
         </nav>
       )}
       {selected === 'new' ? <Create wallet={wallet} onDone={load} /> : <Console key={String(selected)} wallet={wallet} id={selected} />}
@@ -93,7 +93,7 @@ function Console({ wallet, id }: { wallet: Wallet; id: bigint }) {
   const [amount, setAmount] = useState('');
   const [timer, setTimer] = useState<Periods>();
   const [confirmation, setConfirmation] = useState<string>();
-  if (!info) return <p className="text-dim">Reading vault #{String(id)}...</p>;
+  if (!info) return <p className="text-muted-foreground">Reading vault #{String(id)}...</p>;
 
   const me = wallet.account.address;
   const s = status(info, now);
@@ -181,11 +181,11 @@ function Console({ wallet, id }: { wallet: Wallet; id: bigint }) {
 
   return (
     <div className="space-y-8">
-      <Panel title={`Vault #${String(id).padStart(4, '0')}`} right={s.label}>
-        <Heartbeat pulse={s.pulse} className="text-[13px]" />
+      <Panel title={`Vault #${String(id).padStart(4, '0')}`}>
+        <Heartbeat pulse={s.pulse} inCard className="-mx-5 h-56 sm:-mx-7 sm:h-72" />
         <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
           <div className="min-w-0">
-            <Row label="Status"><span className={s.pulse === 'dead' ? 'text-dead' : 'text-gold'}>{s.label}</span></Row>
+            <Row label="Status"><span className={s.pulse === 'dead' ? 'text-foreground' : 'text-gold'}>{s.label}</span></Row>
             <Row label="Clock">{s.clock} {s.until && duration(s.until - now)}</Row>
           </div>
           <Button primary disabled={locked || !!task.active} busy={busy('ping')} onClick={ping}>I'm still here</Button>
@@ -206,7 +206,7 @@ function Console({ wallet, id }: { wallet: Wallet; id: bigint }) {
             <div className="space-y-4">
               <PeriodFields periods={timer} onChange={setTimer} min={info.minPeriod} />
               <Note>Saving also counts as a ping, so the new clock starts from that moment.</Note>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button primary disabled={!!periodProblem(timer, info.minPeriod) || (timer.interval === info.interval && timer.grace === info.grace) || !!task.active} busy={busy('timer')} onClick={savePeriods}>Save timer</Button>
                 <Button disabled={!!task.active} onClick={() => setTimer(undefined)}>Cancel</Button>
               </div>
@@ -227,13 +227,13 @@ function Console({ wallet, id }: { wallet: Wallet; id: bigint }) {
         <Panel title="Money">
           <Row label="In the vault"><Cipher value={balance === undefined ? undefined : usd(balance)} /></Row>
           <Row label="Your wallet"><Cipher value={purse === undefined ? undefined : usd(purse)} /></Row>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button disabled={!!task.active} busy={busy('reveal')} onClick={reveal}>Decrypt</Button>
             <Button disabled={!!task.active} busy={busy('faucet')} onClick={faucet}>Get $1,000 test cUSDC</Button>
           </div>
           {!locked && (
             <div className="mt-6 space-y-3">
-              <label className="block"><span className="mb-2 block text-dim uppercase">Amount in cUSDC</span>
+              <label className="block"><span className="mb-2 block text-sm text-muted-foreground">Amount in cUSDC</span>
                 <input inputMode="decimal" placeholder="250" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
               {value && (
                 <div>
@@ -242,7 +242,7 @@ function Console({ wallet, id }: { wallet: Wallet; id: bigint }) {
                 </div>
               )}
               <Note>LastPing takes 1% of each deposit and withdrawal, and 1% of what is left when the vault is released to your heirs.</Note>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button primary disabled={!value || !!task.active} busy={busy('deposit')} onClick={() => move('deposit')}>Deposit</Button>
                 <Button disabled={!value || !!task.active} busy={busy('withdraw')} onClick={() => move('withdraw')}>Withdraw</Button>
               </div>
@@ -254,7 +254,7 @@ function Console({ wallet, id }: { wallet: Wallet; id: bigint }) {
           {draft ? (
             <div className="space-y-4">
               <WillFields will={draft} onChange={setDraft} />
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button primary disabled={!!problem(draft) || !!task.active} busy={busy('rewrite')} onClick={rewrite}>Seal changes</Button>
                 <Button disabled={!!task.active} onClick={() => setDraft(undefined)}>Cancel</Button>
               </div>
@@ -262,7 +262,7 @@ function Console({ wallet, id }: { wallet: Wallet; id: bigint }) {
           ) : will ? (
             <div className="space-y-4">
               <ul>{will.heirs.map((h, i) => <li key={i} className="flex justify-between gap-4"><span className="min-w-0 break-all">{h.address}</span><span className="text-gold">{h.share}%</span></li>)}</ul>
-              <blockquote className="border-l border-dashed border-line pl-4 break-words whitespace-pre-wrap">{will.letter || <span className="text-dim">No letter.</span>}</blockquote>
+              <blockquote className="border-l  pl-4 break-words whitespace-pre-wrap">{will.letter || <span className="text-muted-foreground">No letter.</span>}</blockquote>
               {!locked && <Button disabled={!!task.active} onClick={() => setDraft(will)}>Rewrite</Button>}
             </div>
           ) : (
@@ -286,9 +286,9 @@ function Console({ wallet, id }: { wallet: Wallet; id: bigint }) {
               <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); disperse(); }}>
                 <Note bad>You can only undo this until the first claim. Anyone can make that claim, even a stranger, though a stranger gets nothing.</Note>
                 <Note>LastPing takes 1% of what is in the vault before it is shared out.</Note>
-                <label className="block"><span className="mb-2 block text-dim uppercase">Type disperse to confirm</span>
+                <label className="block"><span className="mb-2 block text-sm text-muted-foreground">Type disperse to confirm</span>
                   <input autoFocus autoComplete="off" spellCheck={false} value={confirmation} onChange={(e) => setConfirmation(e.target.value)} /></label>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button primary type="submit" disabled={confirmation.trim().toLowerCase() !== 'disperse' || !!task.active} busy={busy('disperse')}>Open to my heirs</Button>
                   <Button type="button" disabled={!!task.active} onClick={() => setConfirmation(undefined)}>Cancel</Button>
                 </div>

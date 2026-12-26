@@ -1,71 +1,69 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
 
-@theme inline {
-  --font-mono: 'Geist Mono Variable', ui-monospace, 'DejaVu Sans Mono', monospace;
-  --color-bg: var(--bg);
-  --color-panel: var(--panel);
-  --color-fg: var(--fg);
-  --color-dim: var(--dim);
-  --color-line: var(--line);
-  --color-gold: var(--gold);
-  --color-fill: var(--fill);
-  --color-dead: var(--dead);
-}
+/* Black, white and grey, with one accent: Binance yellow. There is no light theme and no second colour. */
+@theme {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 
+  --color-background: #000;
+  --color-foreground: #ededed;
+  --color-card: #0a0a0a;
+  --color-muted: #171717;
+  --color-muted-foreground: #a1a1a1;
+  --color-border: rgb(255 255 255 / 10%);
+  --color-gold: #f0b90b;
+  --color-ink: #0b0b0b;
+
+  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+}
 :root {
   color-scheme: dark;
-  --bg: #0b0e11;
-  --panel: #12161c;
-  --fg: #eaecef;
-  --dim: #929aa5;
-  --line: #3a424d;
-  --gold: #f0b90b;
-  --fill: #f0b90b;
-  --dead: #f6465d;
-}
-:root.light {
-  color-scheme: light;
-  --bg: #fafafa;
-  --panel: #ffffff;
-  --fg: #181a20;
-  --dim: #5e6673;
-  --line: #c3c8cf;
-  --gold: #8a6500;
-  --fill: #f0b90b;
-  --dead: #c9253d;
+  --background: #000;
+  --foreground: #ededed;
 }
 
-body {
-  background: var(--bg);
-  color: var(--fg);
-  font-family: 'Geist Mono Variable', ui-monospace, 'DejaVu Sans Mono', monospace;
-  font-size: 14px;
-  line-height: 1.6;
-  font-variant-ligatures: none;
+@utility glass {
+  background-color: rgb(10 10 10 / 92%);
+  @supports (backdrop-filter: blur(1px)) {
+    background-color: rgb(10 10 10 / 62%);
+    backdrop-filter: blur(18px) saturate(150%);
+  }
 }
-::selection { background: var(--fill); color: #0b0e11; }
-:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-button { cursor: pointer; }
-button:disabled { cursor: not-allowed; }
 
-/* ASCII art needs rows that touch. */
-.art { line-height: 1; white-space: pre; font-family: 'DejaVu Sans Mono', 'Geist Mono Variable', monospace; }
-
-input, textarea, select {
-  background: var(--bg);
-  border: 1px dashed var(--line);
-  padding: 0.5rem 0.7rem;
-  width: 100%;
-  min-width: 0;
+@layer base {
+  * { @apply border-border; }
+  html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  body { @apply bg-background font-sans text-foreground; }
+  ::selection { background: var(--color-gold); color: var(--color-ink); }
+  :focus-visible { outline: 2px solid var(--color-gold); outline-offset: 3px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  input, textarea, select {
+    @apply w-full min-w-0 rounded-xl border bg-background px-3.5 py-2.5 text-[15px] transition-colors duration-200;
+  }
+  input::placeholder, textarea::placeholder { color: #757575; }
+  input:hover, textarea:hover, select:hover { border-color: rgb(255 255 255 / 20%); }
+  input:focus, textarea:focus, select:focus { border-color: var(--color-gold); outline: none; }
 }
-input:focus, textarea:focus, select:focus { border-color: var(--gold); outline: none; }
 
-@keyframes rise { from { opacity: 0; filter: blur(8px); transform: translateY(8px); } }
-.rise { animation: rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
-@keyframes blink { 50% { opacity: 0; } }
-.cursor::after { content: '█'; color: var(--gold); animation: blink 1.1s steps(1) infinite; }
+/* ASCII art: rows touch, and the font has every block and box character. */
+.art { font-family: 'DejaVu Sans Mono', 'Geist Mono Variable', monospace; line-height: 1; white-space: pre; }
+
+/* Magic Card: a spotlight and border glow that follow the mouse. */
+@layer components {
+  .magic-card-border, .magic-card-spotlight { opacity: 0; transition: opacity 200ms ease; }
+  .magic-card-border { background: radial-gradient(260px circle at var(--x, 50%) var(--y, 0%), var(--magic-border), transparent 70%); }
+  .magic-card-spotlight { background: radial-gradient(340px circle at var(--x, 50%) var(--y, 0%), var(--spotlight), transparent 70%); }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .magic-card:hover .magic-card-border, .magic-card:hover .magic-card-spotlight { opacity: 1; }
+  }
+}
+
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise, .cursor::after { animation: none; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }

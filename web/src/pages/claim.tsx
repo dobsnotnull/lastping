@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import { Heartbeat } from '../components/heartbeat';
 import { Gate } from '../components/layout';
 import { Remainder } from '../components/remainder';
-import { Button, Cipher, Note, Panel, Row } from '../components/ui';
+import { Button, Cipher, Note, Panel, Row } from '../components/kit';
 import { confirm, decrypt, publicClient } from '../lib/chain';
 import { LASTPING } from '../lib/config';
 import { duration, usd } from '../lib/format';
@@ -26,7 +26,7 @@ function Find() {
     <div className="mt-8 space-y-8">
       <Panel title="Find a vault">
         <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); setParams({ v: String(new FormData(e.currentTarget).get('v')).replace(/\D/g, '').replace(/^0+/, '') }); }}>
-          <label className="min-w-0 flex-1"><span className="mb-2 block text-dim uppercase">Vault number</span><input name="v" inputMode="numeric" defaultValue={raw} placeholder="42" required /></label>
+          <label className="min-w-0 flex-1"><span className="mb-2 block text-sm text-muted-foreground">Vault number</span><input name="v" inputMode="numeric" defaultValue={raw} placeholder="42" required /></label>
           <Button primary type="submit">Look</Button>
         </form>
       </Panel>
@@ -41,7 +41,7 @@ function Claim({ id }: { id: bigint }) {
   const now = useNow();
   const task = useTask();
   const [result, setResult] = useState<{ amount: bigint; letter?: string }>();
-  if (info === undefined) return <p className="text-dim">Reading the chain...</p>;
+  if (info === undefined) return <p className="text-muted-foreground">Reading the chain...</p>;
   if (info === null) return <Note bad>There is no vault with that number.</Note>;
   const s = status(info, now);
   const me = wallet.account.address;
@@ -71,7 +71,7 @@ function Claim({ id }: { id: bigint }) {
   return (
     <>
     <Panel title={`Vault #${String(id).padStart(4, '0')}`} right={s.label}>
-      <Heartbeat pulse={s.pulse} className="text-[13px]" />
+      <Heartbeat pulse={s.pulse} inCard className="-mx-5 h-56 sm:-mx-7 sm:h-72" />
       <div className="mt-6 space-y-4">
         {!open ? (
           <>
@@ -91,7 +91,7 @@ function Claim({ id }: { id: bigint }) {
           <>
             <Row label="Your share"><Cipher value={result && usd(result.amount)} /></Row>
             <Row label="Last words">
-              {result && result.letter === undefined ? <span className="text-dim">None for this wallet.</span> : result?.letter === '' ? <span className="text-dim">They left no letter.</span> : result ? <span className="whitespace-pre-wrap">{result.letter}</span> : <Cipher width={26} />}
+              {result && result.letter === undefined ? <span className="text-muted-foreground">None for this wallet.</span> : result?.letter === '' ? <span className="text-muted-foreground">They left no letter.</span> : result ? <span className="whitespace-pre-wrap">{result.letter}</span> : <Cipher width={26} />}
             </Row>
             {!result && (
               <>

@@ -5,7 +5,7 @@ import { duration, usd } from '../lib/format';
 import { lastPingAbi } from '../lib/lastping-abi';
 import { useTask } from '../lib/use-task';
 import { useNow } from '../lib/vault';
-import { Button, Cipher, Note, Panel, Row } from './ui';
+import { Button, Cipher, Note, Panel, Row } from './kit';
 
 const app = { address: LASTPING!, abi: lastPingAbi } as const;
 
