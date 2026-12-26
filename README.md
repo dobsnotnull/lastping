@@ -4,6 +4,8 @@
 
 A secret will for your crypto, on BNB Smart Chain with the Zama Protocol.
 
+Live at [lastping-ecru.vercel.app](https://lastping-ecru.vercel.app). The contract is not deployed yet, so only the landing page is active.
+
 You lock confidential USDC in a vault, name up to ten heirs, and tap "I'm still here" now and then. If the taps stop, your people can claim. Until then nobody can see who they are, what they get, or how much is there. Each heir also receives your last words, a letter only they can open.
 
 ## Life of a vault
