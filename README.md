@@ -1,3 +1,5 @@
+<img src="web/public/icon.svg" width="72" alt="">
+
 # LastPing
 
 A secret will for your crypto, on BNB Smart Chain with the Zama Protocol.

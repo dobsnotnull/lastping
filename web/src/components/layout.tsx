@@ -15,7 +15,7 @@ export function Layout() {
   return (
     <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4">
       <header className="sticky top-3 z-10 my-3 flex flex-wrap items-center gap-x-4 gap-y-1 border border-dashed border-line bg-bg/80 px-4 py-2 backdrop-blur-md">
-        <Link to="/" className="font-bold text-gold">_/\_ LASTPING</Link>
+        <Link to="/" className="flex items-center gap-2 font-bold text-gold"><img src="/icon.svg" alt="" className="size-7" />LASTPING</Link>
         <nav className="flex gap-2">
           <NavLink to="/vault" className={link}>Vault</NavLink>
           <NavLink to="/claim" className={link}>Claim</NavLink>

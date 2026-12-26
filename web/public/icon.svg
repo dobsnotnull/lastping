@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#0B0E11"/><path d="M9 35h12l5-16 9 29 6-19 3 6h11" fill="none" stroke="#F0B90B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-labelledby="t">
+  <title id="t">LastPing</title>
+  <rect width="32" height="32" rx="9" fill="#0B0E11"/>
+  <path d="M5.5 17H9L12 8.5L16 23.5L18.3 17H20.5" fill="none" stroke="#F4F4F5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="25" cy="17" r="1.9" fill="#F0B90B"/>
+</svg>
