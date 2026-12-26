@@ -6,15 +6,16 @@ import { lastPingAbi } from './lastping-abi';
 
 export type VaultInfo = { owner: string; interval: number; grace: number; lastPing: number; requestedAt: number; releasedAt: number };
 /** Fixed when the contract is deployed, in seconds. */
-export type Rules = { contestWindow: number; claimPeriod: number };
+export type Rules = { contestWindow: number; claimPeriod: number; minPeriod: number };
 
 let rules: Promise<Rules> | undefined;
-function readRules() {
+export function readRules() {
   const app = { address: LASTPING!, abi: lastPingAbi } as const;
   rules ??= Promise.all([
     publicClient.readContract({ ...app, functionName: 'contestWindow' }),
     publicClient.readContract({ ...app, functionName: 'claimPeriod' }),
-  ]).then(([c, p]) => ({ contestWindow: Number(c), claimPeriod: Number(p) }));
+    publicClient.readContract({ ...app, functionName: 'minPeriod' }),
+  ]).then(([c, p, m]) => ({ contestWindow: Number(c), claimPeriod: Number(p), minPeriod: Number(m) }));
   rules.catch(() => (rules = undefined));
   return rules;
 }

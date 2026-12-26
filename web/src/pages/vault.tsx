@@ -4,10 +4,11 @@ import { Heartbeat } from '../components/heartbeat';
 import { Gate } from '../components/layout';
 import { Button, Cipher, Note, Panel, Row } from '../components/ui';
 import { Remainder } from '../components/remainder';
+import { DEFAULT_PERIODS, PeriodFields, periodProblem, useMinPeriod, type Periods } from '../components/period-fields';
 import { EMPTY_WILL, problem, sealWill, WillFields, type Will } from '../components/will-form';
 import { confirm, decrypt, encrypt, publicClient, type Wallet } from '../lib/chain';
 import { CUSDC, cusdcAbi, LASTPING, USDC, usdcAbi } from '../lib/config';
-import { duration, parseUsd, usd } from '../lib/format';
+import { duration, parseUsd, period, usd } from '../lib/format';
 import { openLetter } from '../lib/letter';
 import { lastPingAbi } from '../lib/lastping-abi';
 import { useTask } from '../lib/use-task';
@@ -52,39 +53,28 @@ function Vaults() {
   );
 }
 
-const MIN = 60, DAY = 86400;
-const PERIODS: [string, number][] = [['2 minutes (demo)', 2 * MIN], ['1 hour', 60 * MIN], ['7 days', 7 * DAY], ['30 days', 30 * DAY], ['90 days', 90 * DAY], ['1 year', 365 * DAY]];
-
 function Create({ wallet, onDone }: { wallet: Wallet; onDone: (id: bigint) => Promise<void> }) {
   const [will, setWill] = useState<Will>(EMPTY_WILL);
-  const [interval, setIntervalS] = useState(30 * DAY);
-  const [grace, setGrace] = useState(7 * DAY);
+  const [periods, setPeriods] = useState<Periods>(DEFAULT_PERIODS);
+  const min = useMinPeriod();
   const task = useTask();
   const create = () => task.run('create', async (step) => {
     step('Encrypting your will in this browser...');
     const sealed = await sealWill(wallet, will);
     step('Waiting for your wallet...');
-    const hash = await wallet.writeContract({ ...app, functionName: 'createVault', args: [BigInt(interval), BigInt(grace), sealed] });
+    const hash = await wallet.writeContract({ ...app, functionName: 'createVault', args: [BigInt(periods.interval), BigInt(periods.grace), sealed] });
     step('Writing it to the chain...');
     const { logs } = await confirm(hash);
     const [event] = parseEventLogs({ abi: lastPingAbi, logs, eventName: 'VaultCreated' });
     await onDone(event.args.vaultId);
   });
-  const period = (label: string, value: number, set: (n: number) => void) => (
-    <label className="block"><span className="mb-2 block text-dim uppercase">{label}</span>
-      <select value={value} onChange={(e) => set(+e.target.value)}>{PERIODS.map(([l, s]) => <option key={s} value={s}>{l}</option>)}</select>
-    </label>
-  );
   return (
     <Panel title="New will">
       <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); create(); }}>
         <WillFields will={will} onChange={setWill} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          {period('I will ping at least every', interval, setIntervalS)}
-          {period('Then wait this long before releasing', grace, setGrace)}
-        </div>
+        <PeriodFields periods={periods} onChange={setPeriods} min={min} />
         <Note>Heirs, shares and letter are encrypted before they leave this page. You add the money next.</Note>
-        <Button primary type="submit" busy={!!task.active} disabled={!!problem(will)}>Seal the will</Button>
+        <Button primary type="submit" busy={!!task.active} disabled={!!problem(will) || !!periodProblem(periods, min)}>Seal the will</Button>
         {task.step && <Note>{task.step}</Note>}
         {task.error && <Note bad>{task.error}</Note>}
       </form>
@@ -101,6 +91,7 @@ function Console({ wallet, id }: { wallet: Wallet; id: bigint }) {
   const [will, setWill] = useState<Will>();
   const [draft, setDraft] = useState<Will>();
   const [amount, setAmount] = useState('');
+  const [timer, setTimer] = useState<Periods>();
   if (!info) return <p className="text-dim">Reading vault #{String(id)}...</p>;
 
   const me = wallet.account.address;
@@ -112,6 +103,13 @@ function Console({ wallet, id }: { wallet: Wallet; id: bigint }) {
   const ping = () => task.run('ping', async (step) => {
     step('Waiting for your wallet...');
     await confirm(await wallet.writeContract({ ...app, functionName: 'ping', args: [id] }));
+    await refresh();
+  });
+
+  const savePeriods = () => task.run('timer', async (step) => {
+    step('Waiting for your wallet...');
+    await confirm(await wallet.writeContract({ ...app, functionName: 'setPeriods', args: [id, BigInt(timer!.interval), BigInt(timer!.grace)] }));
+    setTimer(undefined);
     await refresh();
   });
 
@@ -193,6 +191,29 @@ function Console({ wallet, id }: { wallet: Wallet; id: bigint }) {
       {locked && <Remainder wallet={wallet} id={id} opensAt={info.releasedAt + info.claimPeriod} isOwner />}
 
       {(task.step || task.error) && <div aria-live="polite">{task.step ? <Note>{task.step}</Note> : <Note bad>{task.error}</Note>}</div>}
+
+      {!locked && (
+        <Panel title="Timer">
+          {timer ? (
+            <div className="space-y-4">
+              <PeriodFields periods={timer} onChange={setTimer} min={info.minPeriod} />
+              <Note>Saving also counts as a ping, so the new clock starts from that moment.</Note>
+              <div className="flex flex-wrap gap-2">
+                <Button primary disabled={!!periodProblem(timer, info.minPeriod) || (timer.interval === info.interval && timer.grace === info.grace) || !!task.active} busy={busy('timer')} onClick={savePeriods}>Save timer</Button>
+                <Button disabled={!!task.active} onClick={() => setTimer(undefined)}>Cancel</Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <Row label="Ping every">{period(info.interval)}</Row>
+                <Row label="Then wait">{period(info.grace)}</Row>
+              </div>
+              <Button disabled={!!task.active} onClick={() => setTimer({ interval: info.interval, grace: info.grace })}>Change</Button>
+            </div>
+          )}
+        </Panel>
+      )}
 
       <div className="grid items-start gap-8 lg:grid-cols-2">
         <Panel title="Money">

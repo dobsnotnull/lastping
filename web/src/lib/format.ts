@@ -19,6 +19,13 @@ export function duration(seconds: number) {
   return d ? `${d}d ${p(h)}h ${p(m)}m` : `${p(h)}:${p(m)}:${p(s % 60)}`;
 }
 
+/** "45 days", "2 minutes": the largest unit that divides evenly. */
+export function period(seconds: number) {
+  const [name, size] = ([['day', 86400], ['hour', 3600], ['minute', 60]] as const).find(([, n]) => seconds % n === 0) ?? (['second', 1] as const);
+  const n = seconds / size;
+  return `${n.toLocaleString('en-US')} ${name}${n === 1 ? '' : 's'}`;
+}
+
 const FRIENDLY: [RegExp, string][] = [
   [/User rejected|denied/i, 'You cancelled it in your wallet.'],
   [/StillAlive/, 'Too early. The owner still has time to ping.'],
@@ -28,6 +35,7 @@ const FRIENDLY: [RegExp, string][] = [
   [/RemainderNotOpen/, 'Too early. The other heirs still have time to claim.'],
   [/AlreadyClaimed/, 'This wallet has already claimed from this vault.'],
   [/AlreadyReleased/, 'Someone has claimed, so this vault can no longer be changed.'],
+  [/PeriodOutOfRange/, 'That period is outside the allowed range.'],
   [/NoSuchVault/, 'There is no vault with that number.'],
   [/insufficient funds/i, 'Not enough test BNB for gas.'],
 ];

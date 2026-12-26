@@ -219,6 +219,31 @@ export const lastPingAbi = [
       {
         "indexed": false,
         "internalType": "uint64",
+        "name": "interval",
+        "type": "uint64"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "grace",
+        "type": "uint64"
+      }
+    ],
+    "name": "PeriodsChanged",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "vaultId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
         "name": "at",
         "type": "uint64"
       }
@@ -749,6 +774,29 @@ export const lastPingAbi = [
       }
     ],
     "name": "requestRelease",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "vaultId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint64",
+        "name": "interval",
+        "type": "uint64"
+      },
+      {
+        "internalType": "uint64",
+        "name": "grace",
+        "type": "uint64"
+      }
+    ],
+    "name": "setPeriods",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"

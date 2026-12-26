@@ -92,6 +92,7 @@ contract LastPing is ZamaBscConfig {
     mapping(uint256 vaultId => mapping(address claimant => Claim)) private _claims;
 
     event VaultCreated(uint256 indexed vaultId, address indexed owner, uint64 interval, uint64 grace);
+    event PeriodsChanged(uint256 indexed vaultId, uint64 interval, uint64 grace);
     event WillUpdated(uint256 indexed vaultId);
     event Deposited(uint256 indexed vaultId, euint64 amount);
     event Withdrawn(uint256 indexed vaultId, euint64 amount);
@@ -152,16 +153,11 @@ contract LastPing is ZamaBscConfig {
     // ---------------------------------------------------------------- owner
 
     function createVault(uint64 interval, uint64 grace, WillInput calldata will) external returns (uint256 vaultId) {
-        if (interval < minPeriod || interval > MAX_PERIOD || grace < minPeriod || grace > MAX_PERIOD) {
-            revert PeriodOutOfRange();
-        }
-
         vaultId = ++vaultCount;
         Vault storage v = _vaults[vaultId];
         v.owner = msg.sender;
         _vaultsOf[msg.sender].push(vaultId);
-        v.interval = interval;
-        v.grace = grace;
+        _setPeriods(v, interval, grace);
         v.balance = FHE.asEuint64(0);
         FHE.allowThis(v.balance);
         FHE.allow(v.balance, msg.sender);
@@ -176,6 +172,16 @@ contract LastPing is ZamaBscConfig {
         Vault storage v = _vaults[vaultId];
         _writeWill(v, will);
         emit WillUpdated(vaultId);
+        _ping(vaultId, v);
+    }
+
+    /// @notice Change how often the owner must ping, and the grace period after that.
+    /// @dev Counts as a ping, so the new deadline always starts from now. Without that, shortening
+    /// the interval could put a vault past its deadline in the same transaction.
+    function setPeriods(uint256 vaultId, uint64 interval, uint64 grace) external onlyLiveOwner(vaultId) {
+        Vault storage v = _vaults[vaultId];
+        _setPeriods(v, interval, grace);
+        emit PeriodsChanged(vaultId, interval, grace);
         _ping(vaultId, v);
     }
 
@@ -404,6 +410,14 @@ contract LastPing is ZamaBscConfig {
             emit ReleaseCancelled(vaultId);
         }
         emit Pinged(vaultId, uint64(block.timestamp));
+    }
+
+    function _setPeriods(Vault storage v, uint64 interval, uint64 grace) private {
+        if (interval < minPeriod || interval > MAX_PERIOD || grace < minPeriod || grace > MAX_PERIOD) {
+            revert PeriodOutOfRange();
+        }
+        v.interval = interval;
+        v.grace = grace;
     }
 
     /// @dev Moves the fee on `amount` into the pool and returns what is left.

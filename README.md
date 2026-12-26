@@ -11,7 +11,7 @@ You lock confidential USDC in a vault, name up to ten heirs, and tap "I'm still 
 ## Life of a vault
 
 1. **Alive.** The owner pings at least once per `interval`. They can deposit, withdraw and rewrite the will at any time.
-2. **Missed ping.** After `interval`, a `grace` period runs. Both are chosen by the owner.
+2. **Missed ping.** After `interval`, a `grace` period runs. Both are chosen by the owner, 30 and 7 days by default, and can be changed at any time before the first claim. A change counts as a ping, so shortening a period can never flatline a vault on the spot.
 3. **Flatline.** Anyone may now request a release. This opens a contest window, and a single ping from the owner cancels it.
 4. **Claims.** Once the window has passed, anyone may claim, once per address. The first claim is final: the owner can no longer change the vault.
 5. **Remainder.** After `claimPeriod`, whatever was not claimed goes to the first heir in the will's order who did claim. If no heir claimed, it goes back to the owner.
@@ -24,7 +24,7 @@ You lock confidential USDC in a vault, name up to ten heirs, and tap "I'm still 
 | Heirs, shares, and how many there are | no | yes | no | no |
 | A claimant's payout, and whether they are an heir at all | no | no | their own | no |
 | Last words | no | yes | after claiming | no |
-| Owner, ping times, who claimed | yes | yes | yes | yes |
+| Owner, ping times and periods, who claimed | yes | yes | yes | yes |
 
 How it holds together:
 

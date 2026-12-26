@@ -197,6 +197,34 @@ describe('owner', () => {
     await viem.assertions.revertWithCustomError(app.write.requestRelease([1n]), app, 'AlreadyReleased');
   });
 
+  it('can change the periods, and the clock restarts from now', async () => {
+    await create();
+    await networkHelpers.time.increase(INTERVAL + GRACE - 10n);
+    // Far shorter than the time already spent silent, yet it must not flatline the vault.
+    await app.write.setPeriods([1n, 60n, 60n]);
+    await viem.assertions.revertWithCustomError(app.write.requestRelease([1n]), app, 'StillAlive');
+    await networkHelpers.time.increase(121n);
+    await app.write.requestRelease([1n]);
+    await viem.assertions.emit(app.write.setPeriods([1n, 86400n * 45n, 3600n]), app, 'ReleaseCancelled');
+    const [, interval, grace, , requestedAt] = await app.read.vaultInfo([1n]);
+    assert.deepEqual([interval, grace, requestedAt], [86400n * 45n, 3600n, 0n]);
+  });
+
+  it('keeps the periods safe from strangers, bad values and late changes', async () => {
+    await create();
+    const set = (i: bigint, g: bigint, w = owner) => app.write.setPeriods([1n, i, g], { account: w.account });
+    const max = 86400n * 3650n;
+    await viem.assertions.revertWithCustomError(set(60n, 60n, mum), app, 'NotOwner');
+    for (const [i, g] of [[59n, 60n], [60n, 59n], [0n, 60n], [max + 1n, 60n], [60n, max + 1n], [2n ** 64n - 1n, 60n]]) {
+      await viem.assertions.revertWithCustomError(set(i, g), app, 'PeriodOutOfRange');
+    }
+    await set(max, max);
+    await set(INTERVAL, GRACE);
+    await release();
+    await claim(stranger);
+    await viem.assertions.revertWithCustomError(set(max, max), app, 'AlreadyReleased');
+  });
+
   it('credits only what arrived when a deposit is unaffordable', async () => {
     await create();
     await deposit(5000n * USD);
