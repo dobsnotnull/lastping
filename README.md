@@ -16,6 +16,8 @@ You lock confidential USDC in a vault, name up to ten heirs, and tap "I'm still 
 4. **Claims.** Once the window has passed, anyone may claim, once per address. The first claim is final: the owner can no longer change the vault.
 5. **Remainder.** After `claimPeriod`, whatever was not claimed goes to the first heir in the will's order who did claim. If no heir claimed, it goes back to the owner.
 
+The owner can also skip the wait and **disperse now**, which opens claims at once. Heirs still claim for themselves, because their addresses are encrypted and the contract cannot send to them. Until the first claim, a ping or any other change takes it back.
+
 ## What is encrypted
 
 | Data | Public | Owner | Heir | LastPing treasury |

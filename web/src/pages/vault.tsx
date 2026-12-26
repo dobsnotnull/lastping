@@ -92,6 +92,7 @@ function Console({ wallet, id }: { wallet: Wallet; id: bigint }) {
   const [draft, setDraft] = useState<Will>();
   const [amount, setAmount] = useState('');
   const [timer, setTimer] = useState<Periods>();
+  const [confirmation, setConfirmation] = useState<string>();
   if (!info) return <p className="text-dim">Reading vault #{String(id)}...</p>;
 
   const me = wallet.account.address;
@@ -110,6 +111,13 @@ function Console({ wallet, id }: { wallet: Wallet; id: bigint }) {
     step('Waiting for your wallet...');
     await confirm(await wallet.writeContract({ ...app, functionName: 'setPeriods', args: [id, BigInt(timer!.interval), BigInt(timer!.grace)] }));
     setTimer(undefined);
+    await refresh();
+  });
+
+  const disperse = () => task.run('disperse', async (step) => {
+    step('Waiting for your wallet...');
+    await confirm(await wallet.writeContract({ ...app, functionName: 'disperse', args: [id] }));
+    setConfirmation(undefined);
     await refresh();
   });
 
@@ -184,7 +192,7 @@ function Console({ wallet, id }: { wallet: Wallet; id: bigint }) {
         </div>
         {s.phase === 'silent' && <div className="mt-4"><Note bad>You are late, and anyone can start the release now. Ping to stay in control.</Note></div>}
         {s.phase === 'contest' && <div className="mt-4"><Note bad>Someone has started the release. Ping before the clock runs out to cancel it.</Note></div>}
-        {s.phase === 'open' && <div className="mt-4"><Note bad>Claims are open, but nobody has claimed yet. Ping now to take the vault back.</Note></div>}
+        {s.phase === 'open' && <div className="mt-4"><Note bad>Claims are open, but nobody has claimed yet. A ping, or any other change to the vault, takes it back.</Note></div>}
         {locked && <div className="mt-4"><Note bad>Someone has claimed, so this vault can no longer be changed.</Note></div>}
       </Panel>
 
@@ -267,6 +275,28 @@ function Console({ wallet, id }: { wallet: Wallet; id: bigint }) {
           <div className="mt-6"><Note>Tell your heirs that vault #{String(id)} exists. The chain keeps it secret, even from them.</Note></div>
         </Panel>
       </div>
+
+      {!locked && s.phase !== 'open' && (
+        <Panel title="Disperse now">
+          <div className="space-y-4">
+            <p>Don't want to wait? Open the vault to your heirs today. They can claim their shares and read your letter right away.</p>
+            {confirmation === undefined ? (
+              <Button disabled={!!task.active} onClick={() => setConfirmation('')}>Disperse now</Button>
+            ) : (
+              <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); disperse(); }}>
+                <Note bad>You can only undo this until the first claim. Anyone can make that claim, even a stranger, though a stranger gets nothing.</Note>
+                <Note>LastPing takes 1% of what is in the vault before it is shared out.</Note>
+                <label className="block"><span className="mb-2 block text-dim uppercase">Type disperse to confirm</span>
+                  <input autoFocus autoComplete="off" spellCheck={false} value={confirmation} onChange={(e) => setConfirmation(e.target.value)} /></label>
+                <div className="flex flex-wrap gap-2">
+                  <Button primary type="submit" disabled={confirmation.trim().toLowerCase() !== 'disperse' || !!task.active} busy={busy('disperse')}>Open to my heirs</Button>
+                  <Button type="button" disabled={!!task.active} onClick={() => setConfirmation(undefined)}>Cancel</Button>
+                </div>
+              </form>
+            )}
+          </div>
+        </Panel>
+      )}
     </div>
   );
 }

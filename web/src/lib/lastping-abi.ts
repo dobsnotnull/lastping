@@ -667,6 +667,19 @@ export const lastPingAbi = [
         "type": "uint256"
       }
     ],
+    "name": "disperse",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "vaultId",
+        "type": "uint256"
+      }
+    ],
     "name": "flatlineAt",
     "outputs": [
       {
@@ -917,7 +930,7 @@ export const lastPingAbi = [
       },
       {
         "internalType": "uint64",
-        "name": "requestedAt",
+        "name": "claimsOpenAt",
         "type": "uint64"
       },
       {

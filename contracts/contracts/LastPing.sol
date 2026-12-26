@@ -37,8 +37,8 @@ contract LastPing is ZamaBscConfig {
         uint64 interval;
         uint64 grace;
         uint64 lastPing;
-        /// When the current release was requested, or 0. Any owner action resets it.
-        uint64 requestedAt;
+        /// When claims open for the current release, or 0 if there is none. Owner actions reset it.
+        uint64 claimsOpenAt;
         /// When the first claim was made, or 0. From then on the vault is final.
         uint64 releasedAt;
         euint64 balance;
@@ -226,6 +226,16 @@ contract LastPing is ZamaBscConfig {
         _ping(vaultId, _vaults[vaultId]);
     }
 
+    /// @notice Open claims immediately, without waiting for silence.
+    /// @dev Heirs still have to claim: their addresses are encrypted, so the contract cannot send
+    /// to them. Until the first claim, any other owner action takes this back.
+    function disperse(uint256 vaultId) external onlyLiveOwner(vaultId) {
+        Vault storage v = _vaults[vaultId];
+        _ping(vaultId, v);
+        v.claimsOpenAt = uint64(block.timestamp);
+        emit ReleaseRequested(vaultId, v.claimsOpenAt);
+    }
+
     // ---------------------------------------------------------------- heirs
 
     /// @notice Start the contest window of a vault whose owner has gone silent. Open to everyone.
@@ -235,9 +245,9 @@ contract LastPing is ZamaBscConfig {
         if (v.releasedAt != 0) revert AlreadyReleased();
         uint256 silentAt = flatlineAt(vaultId);
         if (block.timestamp < silentAt) revert StillAlive(silentAt);
-        if (v.requestedAt != 0) revert AlreadyRequested();
-        v.requestedAt = uint64(block.timestamp);
-        emit ReleaseRequested(vaultId, uint64(block.timestamp) + contestWindow);
+        if (v.claimsOpenAt != 0) revert AlreadyRequested();
+        v.claimsOpenAt = uint64(block.timestamp) + contestWindow;
+        emit ReleaseRequested(vaultId, v.claimsOpenAt);
     }
 
     /// @notice Claim once the contest window has passed. Open to everyone, once per address.
@@ -246,9 +256,8 @@ contract LastPing is ZamaBscConfig {
         Vault storage v = _vaults[vaultId];
         if (v.owner == address(0)) revert NoSuchVault();
         if (v.releasedAt == 0) {
-            if (v.requestedAt == 0) revert ReleaseNotRequested();
-            uint256 opensAt = uint256(v.requestedAt) + contestWindow;
-            if (block.timestamp < opensAt) revert ClaimsNotOpen(opensAt);
+            if (v.claimsOpenAt == 0) revert ReleaseNotRequested();
+            if (block.timestamp < v.claimsOpenAt) revert ClaimsNotOpen(v.claimsOpenAt);
             v.releasedAt = uint64(block.timestamp);
             _setBalance(v, _chargeFee(v.balance));
             v.remaining = v.balance;
@@ -349,10 +358,10 @@ contract LastPing is ZamaBscConfig {
     function vaultInfo(uint256 vaultId)
         external
         view
-        returns (address owner, uint64 interval, uint64 grace, uint64 lastPing, uint64 requestedAt, uint64 releasedAt)
+        returns (address owner, uint64 interval, uint64 grace, uint64 lastPing, uint64 claimsOpenAt, uint64 releasedAt)
     {
         Vault storage v = _vaults[vaultId];
-        return (v.owner, v.interval, v.grace, v.lastPing, v.requestedAt, v.releasedAt);
+        return (v.owner, v.interval, v.grace, v.lastPing, v.claimsOpenAt, v.releasedAt);
     }
 
     function vaultsOf(address owner) external view returns (uint256[] memory) {
@@ -405,8 +414,8 @@ contract LastPing is ZamaBscConfig {
 
     function _ping(uint256 vaultId, Vault storage v) private {
         v.lastPing = uint64(block.timestamp);
-        if (v.requestedAt != 0) {
-            v.requestedAt = 0;
+        if (v.claimsOpenAt != 0) {
+            v.claimsOpenAt = 0;
             emit ReleaseCancelled(vaultId);
         }
         emit Pinged(vaultId, uint64(block.timestamp));

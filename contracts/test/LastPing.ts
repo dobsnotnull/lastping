@@ -206,8 +206,8 @@ describe('owner', () => {
     await networkHelpers.time.increase(121n);
     await app.write.requestRelease([1n]);
     await viem.assertions.emit(app.write.setPeriods([1n, 86400n * 45n, 3600n]), app, 'ReleaseCancelled');
-    const [, interval, grace, , requestedAt] = await app.read.vaultInfo([1n]);
-    assert.deepEqual([interval, grace, requestedAt], [86400n * 45n, 3600n, 0n]);
+    const [, interval, grace, , claimsOpenAt] = await app.read.vaultInfo([1n]);
+    assert.deepEqual([interval, grace, claimsOpenAt], [86400n * 45n, 3600n, 0n]);
   });
 
   it('keeps the periods safe from strangers, bad values and late changes', async () => {
@@ -284,6 +284,37 @@ describe('owner', () => {
     await viem.assertions.revertWithCustomError(app.write.createVault([59n, GRACE, w]), app, 'PeriodOutOfRange');
     const long = { ...w, letter: `0x${'00'.repeat(4097)}` as Hex };
     await viem.assertions.revertWithCustomError(app.write.createVault([INTERVAL, GRACE, long]), app, 'LetterTooLong');
+  });
+});
+
+describe('disperse now', () => {
+  it('lets heirs claim at once while the owner is alive', async () => {
+    await create();
+    await deposit(100n * USD);
+    await app.write.disperse([1n]);
+    for (const w of [mum, brother, babe]) await claim(w);
+    const left = estate(100n * USD);
+    assert.equal(await wallet(mum), (left * 50n) / 100n);
+    assert.equal(await wallet(brother), (left * 30n) / 100n);
+    assert.equal(await wallet(babe), (left * 20n) / 100n);
+  });
+
+  it('can be taken back until the first claim, not after', async () => {
+    await create();
+    await deposit(100n * USD);
+    await app.write.disperse([1n]);
+    await viem.assertions.emit(app.write.ping([1n]), app, 'ReleaseCancelled');
+    await viem.assertions.revertWithCustomError(claim(mum), app, 'ReleaseNotRequested');
+    await app.write.disperse([1n]);
+    await claim(stranger);
+    await viem.assertions.revertWithCustomError(app.write.ping([1n]), app, 'AlreadyReleased');
+    await viem.assertions.revertWithCustomError(app.write.disperse([1n]), app, 'AlreadyReleased');
+  });
+
+  it('is for the owner only', async () => {
+    await create();
+    await viem.assertions.revertWithCustomError(app.write.disperse([1n], { account: mum.account }), app, 'NotOwner');
+    await viem.assertions.revertWithCustomError(app.write.disperse([9n]), app, 'NoSuchVault');
   });
 });
 
