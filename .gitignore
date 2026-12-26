@@ -1,0 +1,9 @@
+node_modules/
+artifacts/
+cache/
+types/
+.env*
+!.env.example
+dist/
+.vercel/
+contracts/ignition/deployments/chain-31337/
