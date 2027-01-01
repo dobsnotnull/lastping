@@ -38,6 +38,8 @@ const FRIENDLY: [RegExp, string][] = [
   [/PeriodOutOfRange/, 'That period is outside the allowed range.'],
   [/NoSuchVault/, 'There is no vault with that number.'],
   [/insufficient funds/i, 'Not enough test BNB for gas.'],
+  // Public testnet servers refuse transactions for a moment when they are busy; nothing was sent.
+  [/txpool is full/i, 'BNB testnet is busy right now. Nothing was sent, so try again in a few seconds.'],
 ];
 export function explain(e: unknown) {
   const text = e instanceof Error ? `${e.message} ${String(e.cause ?? '')}` : String(e);
