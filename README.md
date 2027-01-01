@@ -4,7 +4,7 @@
 
 A secret will for your crypto, on BNB Smart Chain with the Zama Protocol.
 
-Live at [lastping-ecru.vercel.app](https://lastping-ecru.vercel.app). The contract is not deployed yet, so only the landing page is active.
+Live at [lastping-ecru.vercel.app](https://lastping-ecru.vercel.app). It runs on BSC testnet; the contract source is [verified on Sourcify](https://sourcify.dev/server/repo-ui/97/0xE9dCFa3BF6aEc8DC415019f6Bf9bA11c82CC83be).
 
 You lock confidential USDC in a vault, name up to ten heirs, and tap "I'm still here" now and then. If the taps stop, your people can claim. Until then nobody can see who they are, what they get, or how much is there. Each heir also receives your last words, a letter only they can open.
 
@@ -70,8 +70,10 @@ After changing the contract, run `npm run build` in `contracts` and `npm run abi
 ```sh
 cd contracts
 npx hardhat keystore set BSC_TESTNET_PRIVATE_KEY
-npx hardhat ignition deploy ignition/modules/LastPing.ts --network bscTestnet
+npx hardhat ignition deploy ignition/modules/LastPing.ts --network bscTestnet --parameters ignition/parameters.bscTestnet.json
 ```
+
+`treasury` (who receives the fees) is set in that parameters file; without it, the deployer is used.
 
 | Parameter | Testnet | Suggested for production |
 |---|---|---|
@@ -79,5 +81,7 @@ npx hardhat ignition deploy ignition/modules/LastPing.ts --network bscTestnet
 | `contestWindow` | 2 minutes | 7 days |
 | `claimPeriod` | 1 hour | 1 year |
 | `collectPeriod` | 1 day | 30 days |
+
+Contract: [LastPing](https://testnet.bscscan.com/address/0xE9dCFa3BF6aEc8DC415019f6Bf9bA11c82CC83be) on BSC testnet.
 
 Token: [cUSDCMock](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78), Zama's confidential test USDC.
